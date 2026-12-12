@@ -1,6 +1,8 @@
 -- Neo-tree is a Neovim plugin to browse the file system
 -- https://github.com/nvim-neo-tree/neo-tree.nvim
 
+---@module 'lazy'
+---@type LazySpec
 return {
   'nvim-neo-tree/neo-tree.nvim',
   version = '*',
@@ -15,7 +17,10 @@ return {
     { '<F3>', ':Neotree reveal<CR>', { desc = 'NeoTree reveal' } },
     { '<F4>', ':Neotree document_symbols<CR>', { desc = 'NeoTree document_symbols' } },
   },
+  ---@module 'neo-tree'
+  ---@type neotree.Config
   opts = {
+    close_if_last_window = true, -- Close Neo-tree if it is the last window left in the tab
     sources = {
       "filesystem",
       -- "buffers",

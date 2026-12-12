@@ -6,10 +6,11 @@ Neovim config based on https://github.com/nvim-lua/kickstart.nvim
 
 ## Dependencies
 
-- Neovim v0.11+
+- Neovim v0.12+
 - Basic utils: `git`, `make`, `unzip`, C Compiler (`gcc`)
 - [ripgrep](https://github.com/BurntSushi/ripgrep#installation),
   [fd-find](https://github.com/sharkdp/fd#installation)
+- [tree-sitter CLI](https://github.com/tree-sitter/tree-sitter/blob/master/crates/cli/README.md#installation)
 - Clipboard tool (xclip/xsel/win32yank or other depending on the platform)
 - A [Nerd Font](https://www.nerdfonts.com/): optional, provides various icons
 
@@ -23,14 +24,30 @@ Clone into the default nvim configuration location.
 | Windows (cmd)| `%localappdata%\nvim\` |
 | Windows (powershell)| `$env:LOCALAPPDATA\nvim\` |
 
+### LSP servers
+
+[Mason](https://github.com/mason-org/mason.nvim) plugin was dropped from the configuration. LSP servers must be installed manually.
+
+- Python
+  - ruff: https://docs.astral.sh/ruff/installation/
+  - ty: https://docs.astral.sh/ty/installation/
+- Typescript
+  - ts_ls: https://github.com/typescript-language-server/typescript-language-server
+- C++
+  - clangd: https://clangd.llvm.org/installation.html
+- Rust
+  - rust_analyzer: https://rust-analyzer.github.io/book/installation.html
+- Lua
+  - lua_ls: https://github.com/luals/lua-language-server
+  - stylua: https://github.com/JohnnyMorganz/StyLua
+
 ## Management
 
 - Update installed plugins: `:Lazy`
 - Install Treesitter parser: `TSInstall <language>`
   - Requires working C compiler
-- Install and update LSP servers: `:Mason`
-- Query LSP status: `:LspInfo`
-- Restart LSP servers: `:LspRestart`
+- Check LSP status: `:checkhealth vim.lsp`
+- Restart LSP servers: `:lsp restart`
 
 ## Kickstart docs
 
@@ -65,7 +82,7 @@ winget install --accept-source-agreements chocolatey.chocolatey
 2. install all requirements using choco, exit the previous cmd and
 open a new one so that choco path is set, and run in cmd as **admin**:
 ```
-choco install -y neovim git ripgrep wget fd unzip gzip mingw make
+choco install -y neovim git ripgrep wget fd unzip gzip mingw make tree-sitter
 ```
 </details>
 <details><summary>WSL (Windows Subsystem for Linux)</summary>
@@ -75,7 +92,7 @@ wsl --install
 wsl
 sudo add-apt-repository ppa:neovim-ppa/unstable -y
 sudo apt update
-sudo apt install make gcc ripgrep unzip git xclip neovim
+sudo apt install make gcc ripgrep fd-find tree-sitter-cli unzip git xclip neovim
 ```
 </details>
 
@@ -85,14 +102,14 @@ sudo apt install make gcc ripgrep unzip git xclip neovim
 ```
 sudo add-apt-repository ppa:neovim-ppa/unstable -y
 sudo apt update
-sudo apt install make gcc ripgrep unzip git xclip neovim
+sudo apt install make gcc ripgrep fd-find tree-sitter-cli unzip git xclip neovim
 ```
 </details>
 <details><summary>Debian Install Steps</summary>
 
 ```
 sudo apt update
-sudo apt install make gcc ripgrep unzip git xclip curl
+sudo apt install make gcc ripgrep fd-find tree-sitter-cli unzip git xclip curl
 
 # Now we install nvim
 curl -LO https://github.com/neovim/neovim/releases/latest/download/nvim-linux-x86_64.tar.gz
@@ -108,14 +125,15 @@ sudo ln -sf /opt/nvim-linux-x86_64/bin/nvim /usr/local/bin/
 <details><summary>Fedora Install Steps</summary>
 
 ```
-sudo dnf install -y gcc make git ripgrep fd-find unzip neovim
+sudo dnf install -y gcc make git ripgrep fd-find tree-sitter-cli unzip neovim
 ```
 </details>
 
 <details><summary>Arch Install Steps</summary>
 
 ```
-sudo pacman -S --noconfirm --needed gcc make git ripgrep fd unzip neovim
+sudo pacman -S --noconfirm --needed gcc make git ripgrep fd tree-sitter-cli unzip neovim
 ```
 </details>
+
 

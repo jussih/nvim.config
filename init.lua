@@ -348,6 +348,13 @@ require('lazy').setup({
       delay = 0,
       icons = { mappings = vim.g.have_nerd_font },
 
+      -- <auto> skips single-letter prefixes other than g/z, so add `s`
+      -- (mini.surround) as a manual trigger
+      triggers = {
+        { '<auto>', mode = 'nxso' },
+        { 's', mode = { 'n', 'x' } },
+      },
+
       -- Document existing key chains
       spec = {
         { '<leader>s', group = '[S]earch', mode = { 'n', 'v' } },
@@ -358,6 +365,10 @@ require('lazy').setup({
         { '<leader>t', group = '[T]oggle' },
         { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } }, -- Enable gitsigns recommended keymaps first
         { 'gr', group = 'LSP Actions', mode = { 'n' } },
+        { 's', group = '[S]urround', mode = { 'n', 'x' } },
+        { 'sa', desc = '[S]urround [A]dd', mode = { 'n', 'x' } },
+        { 'sd', desc = '[S]urround [D]elete' },
+        { 'sr', desc = '[S]urround [R]eplace (change)' },
       },
     },
   },
@@ -792,6 +803,15 @@ require('lazy').setup({
         if not vim.treesitter.language.add(language) then return end
         -- enables syntax highlighting and other treesitter features
         vim.treesitter.start(buf, language)
+
+        -- treesitter node selection: <CR> selects/expands, <BS> reduces
+        -- (buffer-local so quickfix, cmdline window etc. keep their <CR>)
+        local map = function(mode, lhs, rhs, desc)
+          vim.keymap.set(mode, lhs, rhs, { buffer = buf, remap = true, desc = desc })
+        end
+        map('n', '<CR>', 'vin', 'Treesitter: select node')
+        map('x', '<CR>', 'an', 'Treesitter: expand node selection')
+        map('x', '<BS>', 'in', 'Treesitter: reduce node selection')
 
         -- enables treesitter based folds
         -- for more info on folds see `:help folds`

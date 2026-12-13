@@ -41,7 +41,7 @@ return {
 
   Fix only warnings for plugins and languages you intend to use.]]
 
-    local uv = vim.uv or vim.loop
+    local uv = vim.uv
     vim.health.info('System Information: ' .. vim.inspect(uv.os_uname()))
 
     check_version()

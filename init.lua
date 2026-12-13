@@ -215,8 +215,23 @@ vim.diagnostic.config {
   virtual_lines = false, -- Text shows up underneath the line, with virtual lines
 
   -- Auto open the float, so you can easily read the errors when jumping with `[d` and `]d`
-  jump = { float = true },
+  -- Show a float for the diagnostic jumped to (replaces deprecated `jump.float`)
+  jump = {
+    on_jump = function(diagnostic, bufnr)
+      if diagnostic then vim.diagnostic.open_float { bufnr = bufnr, scope = 'cursor', focus = false } end
+    end,
+  },
 }
+
+-- Toggle between inline virtual text and full virtual lines on the cursor line
+-- (inline text stays on all other lines). Updates on CursorHold, see 'updatetime'.
+vim.keymap.set('n', '<leader>td', function()
+  local expanded = vim.diagnostic.config().virtual_lines ~= false
+  vim.diagnostic.config {
+    virtual_text = expanded and true or { current_line = false },
+    virtual_lines = not expanded and { current_line = true } or false,
+  }
+end, { desc = '[T]oggle [D]iagnostic virtual lines' })
 
 vim.keymap.set('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Open diagnostic [Q]uickfix list' })
 vim.keymap.set('n', '<leader>e', vim.diagnostic.open_float, { desc = 'Open diagnostic [E]rrors in float' })
@@ -255,17 +270,17 @@ vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper win
 
 -- Highlight when yanking (copying) text
 --  Try it with `yap` in normal mode
---  See `:help vim.hl.on_yank()`
-vim.api.nvim_create_autocmd('TextYankPost', {
-  desc = 'Highlight when yanking (copying) text',
+--  See `:help vim.hl.hl_op()`
+vim.api.nvim_create_autocmd({ 'TextYankPost', 'TextPutPost' }, {
+  desc = 'Highlight yanked (copied) and put (pasted) text',
   group = vim.api.nvim_create_augroup('kickstart-highlight-yank', { clear = true }),
-  callback = function() vim.hl.on_yank() end,
+  callback = function() vim.hl.hl_op() end,
 })
 
 -- [[ Install `lazy.nvim` plugin manager ]]
 --    See `:help lazy.nvim.txt` or https://github.com/folke/lazy.nvim for more info
 local lazypath = vim.fn.stdpath 'data' .. '/lazy/lazy.nvim'
-if not (vim.uv or vim.loop).fs_stat(lazypath) then
+if not vim.uv.fs_stat(lazypath) then
   local lazyrepo = 'https://github.com/folke/lazy.nvim.git'
   local out = vim.fn.system { 'git', 'clone', '--filter=blob:none', '--branch=stable', lazyrepo, lazypath }
   if vim.v.shell_error ~= 0 then error('Error cloning lazy.nvim:\n' .. out) end
@@ -419,24 +434,24 @@ require('lazy').setup({
           local buf = event.buf
 
           -- Find references for the word under your cursor.
-          vim.keymap.set('n', 'grr', fzf.lsp_references, { buffer = buf, desc = '[G]oto [R]eferences' })
+          vim.keymap.set('n', 'grr', fzf.lsp_references, { buf = buf, desc = '[G]oto [R]eferences' })
 
           -- Jump to the implementation of the word under your cursor.
-          vim.keymap.set('n', 'gri', fzf.lsp_implementations, { buffer = buf, desc = '[G]oto [I]mplementation' })
+          vim.keymap.set('n', 'gri', fzf.lsp_implementations, { buf = buf, desc = '[G]oto [I]mplementation' })
 
           -- Jump to the definition of the word under your cursor.
           -- To jump back, press <C-t>.
-          vim.keymap.set('n', 'grd', fzf.lsp_definitions, { buffer = buf, desc = '[G]oto [D]efinition' })
-          vim.keymap.set('n', 'gd', fzf.lsp_definitions, { buffer = buf, desc = '[G]oto [D]efinition' })
+          vim.keymap.set('n', 'grd', fzf.lsp_definitions, { buf = buf, desc = '[G]oto [D]efinition' })
+          vim.keymap.set('n', 'gd', fzf.lsp_definitions, { buf = buf, desc = '[G]oto [D]efinition' })
 
           -- Fuzzy find all the symbols in your current document.
-          vim.keymap.set('n', 'gO', fzf.lsp_document_symbols, { buffer = buf, desc = 'Open Document Symbols' })
+          vim.keymap.set('n', 'gO', fzf.lsp_document_symbols, { buf = buf, desc = 'Open Document Symbols' })
 
           -- Fuzzy find all the symbols in your current workspace.
-          vim.keymap.set('n', 'gW', fzf.lsp_live_workspace_symbols, { buffer = buf, desc = 'Open Workspace Symbols' })
+          vim.keymap.set('n', 'gW', fzf.lsp_live_workspace_symbols, { buf = buf, desc = 'Open Workspace Symbols' })
 
           -- Jump to the type of the word under your cursor.
-          vim.keymap.set('n', 'grt', fzf.lsp_typedefs, { buffer = buf, desc = '[G]oto [T]ype Definition' })
+          vim.keymap.set('n', 'grt', fzf.lsp_typedefs, { buf = buf, desc = '[G]oto [T]ype Definition' })
         end,
       })
 
@@ -499,7 +514,7 @@ require('lazy').setup({
           -- for LSP related items. It sets the mode, buffer and description for us each time.
           local map = function(keys, func, desc, mode)
             mode = mode or 'n'
-            vim.keymap.set(mode, keys, func, { buffer = event.buf, desc = 'LSP: ' .. desc })
+            vim.keymap.set(mode, keys, func, { buf = event.buf, desc = 'LSP: ' .. desc })
           end
 
           -- Opens a popup that displays documentation about the word under your cursor
@@ -551,13 +566,13 @@ require('lazy').setup({
           if client and client:supports_method('textDocument/documentHighlight', event.buf) then
             local highlight_augroup = vim.api.nvim_create_augroup('kickstart-lsp-highlight', { clear = false })
             vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
-              buffer = event.buf,
+              buf = event.buf,
               group = highlight_augroup,
               callback = vim.lsp.buf.document_highlight,
             })
 
             vim.api.nvim_create_autocmd({ 'CursorMoved', 'CursorMovedI' }, {
-              buffer = event.buf,
+              buf = event.buf,
               group = highlight_augroup,
               callback = vim.lsp.buf.clear_references,
             })
@@ -566,7 +581,7 @@ require('lazy').setup({
               group = vim.api.nvim_create_augroup('kickstart-lsp-detach', { clear = true }),
               callback = function(event2)
                 vim.lsp.buf.clear_references()
-                vim.api.nvim_clear_autocmds { group = 'kickstart-lsp-highlight', buffer = event2.buf }
+                vim.api.nvim_clear_autocmds { group = 'kickstart-lsp-highlight', buf = event2.buf }
               end,
             })
           end
@@ -807,7 +822,7 @@ require('lazy').setup({
         -- treesitter node selection: <CR> selects/expands, <BS> reduces
         -- (buffer-local so quickfix, cmdline window etc. keep their <CR>)
         local map = function(mode, lhs, rhs, desc)
-          vim.keymap.set(mode, lhs, rhs, { buffer = buf, remap = true, desc = desc })
+          vim.keymap.set(mode, lhs, rhs, { buf = buf, remap = true, desc = desc })
         end
         map('n', '<CR>', 'vin', 'Treesitter: select node')
         map('x', '<CR>', 'an', 'Treesitter: expand node selection')
